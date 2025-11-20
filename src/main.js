@@ -53,7 +53,7 @@ controls.update();
 
 // ===== SHELVES =====
 const textureLoader = new THREE.TextureLoader();
-const woodTexture = textureLoader.load('textures/wood.jpg'); // path to your image
+const woodTexture = textureLoader.load('/textures/wood.jpg'); // path to your image
 
 const shelfMaterial = new THREE.MeshStandardMaterial({
   map: woodTexture,
