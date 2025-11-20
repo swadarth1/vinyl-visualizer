@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vinyl Visualizer</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div id="username-box">
+    <input id="lfm-user-input" type="text" placeholder="Enter Last.fm username" />
+    <button id="lfm-load-btn">Load</button>
+  </div>  
+  <div id="scene-container">
+    <canvas id="scene"></canvas>
+    <div id="side-panel">
+      <a id="album-link" href="#" target="_blank" rel="noopener noreferrer">
+        <img id="album-image" src="" alt="Album Cover" />
+      </a>      
+      <div class="info">
+        <h2 id="album-title">Title</h2>
+        <p id="album-artist">Artist</p>
+        <p id="album-plays">Plays</p>
+      </div>
+      <div id="album-rank">#1</div>
+      <div id="data-credit">
+        source: <span id="lfm-credit-name">sid</span>’s 
+        <a id="lfm-credit-link" href="https://www.last.fm/user/swaddi" target="_blank">last.fm</a>
+      </div>      
+      </div>      
+    </div>    
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
