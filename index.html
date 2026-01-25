@@ -9,9 +9,23 @@
   <div id="username-box">
     <input id="lfm-user-input" type="text" placeholder="Enter Last.fm username" />
     <button id="lfm-load-btn">Load</button>
-  </div>  
+  </div>
+  <!-- user summary panel -->
+  <div id="user-summary-panel" class="side-panel">
+  <a id="user-image-link" href="#" target="_blank" rel="noopener noreferrer">
+    <img id="user-image" src="" alt="User Profile Picture" />
+  </a>
+  <div class="info">
+    <h2 id="user-name">Username</h2>
+    <p id="user-ai-remark">AI Remark</p>
+    <p id="user-playcount">Total Plays</p>
+  </div>
+</div>
+<button id="user-summary-caret" class="caret hidden">▼</button>
+  </div>    
   <div id="scene-container">
     <canvas id="scene"></canvas>
+
     <div id="side-panel">
       <a id="album-link" href="#" target="_blank" rel="noopener noreferrer">
         <img id="album-image" src="" alt="Album Cover" />
@@ -28,6 +42,6 @@
       </div>      
       </div>      
     </div>    
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

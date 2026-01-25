@@ -164,4 +164,111 @@ body {
   cursor: pointer;
 }
 
+#user-summary-panel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -120%); /* hidden above */
+  width: 500px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  color: rgb(0,0,0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  z-index: 10;
+}
 
+/* visible state */
+#user-summary-panel.visible {
+  transform: translate(-50%, 40px); /* drop down */
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* caret button */
+#user-summary-toggle {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+}
+
+#user-summary-toggle.up {
+  transform: translateX(-50%) rotate(180deg);
+}
+
+/* Inherit image and info styling from side panel */
+#user-summary-panel img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+#user-summary-panel .info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+#user-summary-panel h2 {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: 600;
+}
+
+#user-summary-panel p {
+  margin: 0;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+
+#user-summary-caret {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 12px;
+  width: 50px;
+  height: 50px;
+  cursor: pointer;
+  font-size: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* hidden caret */
+.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* rotate caret when panel is visible (optional) */
+#user-summary-caret.up {
+  transform: translate(-50%, -50%) rotate(90deg);
+}

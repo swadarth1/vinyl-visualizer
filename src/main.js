@@ -3,6 +3,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 const API_KEY = "9be9ad646bb3c2903f476d1909166c65";
 const saved = localStorage.getItem("lfmUsername");
+let activeUsername = null;
+let activeAlbums = null;
 if (saved) {
   document.getElementById("lfm-user-input").value = saved;
 }
@@ -27,6 +29,8 @@ camera.position.set(-125, 35, 225);
 camera.lookAt(0, 0, 0);
 
 let musicScribblesEnabled = false;
+let showingUserPanel = true;
+
 const scribbleNotes = [];
 
 const renderer = new THREE.WebGLRenderer({ 
@@ -90,15 +94,19 @@ const loadBtn = document.getElementById("lfm-load-btn");
 const userInput = document.getElementById("lfm-user-input");
 
 loadBtn.addEventListener("click", async () => {
+  console.log
   const username = userInput.value.trim();
   if (!username) {
     alert("Please enter a Last.fm username.");
     return;
   }
 
+  activeUsername = username;
+
   console.log("Loading albums for:", username);
 
   const albums = await getTopAlbums(username);
+  activeAlbums = albums;
 
   if (!albums.length) {
     alert("No albums found for that user.");
@@ -114,9 +122,25 @@ loadBtn.addEventListener("click", async () => {
   // Update Username
   updateDataCredit(username);
 
+  // Generate AI Remark
+  const profile = await fetchUserProfile(username);
+  const avatar = profile.user.image.find(img => img.size === "extralarge")?.["#text"];
+  const playcount = profile.user.playcount;
+
+  const remark = await generateAIRemark(username, albums);
+
+  initUserSummary(activeUsername, activeAlbums);
+
   // Optional: save username
   localStorage.setItem("lfmUsername", username);
 });
+
+userInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    loadBtn.click();
+  }
+});
+
 
 function updateDataCredit(username) {
   const creditName = document.getElementById("lfm-credit-name");
@@ -146,6 +170,13 @@ async function getTopAlbums(username) {
     console.error(err);
     return [];
   }
+}
+
+async function fetchUserProfile(username) {
+  const res = await fetch(
+    `https://ws.audioscrobbler.com/2.0/?method=user.getinfo&user=${username}&api_key=${API_KEY}&format=json`
+  );
+  return res.json();
 }
 
 function createVinyl(album, index) {
@@ -192,8 +223,14 @@ function createVinyl(album, index) {
 
 // Initialize vinyls
 async function initVinyls() {
-  const albums = await getTopAlbums();
+  const username = localStorage.getItem("lfmUsername");
+  if (!username) return;
+
+  const albums = await getTopAlbums(username);
   albums.forEach((album, i) => createVinyl(album, i));
+
+  updateDataCredit(username);
+  generateAIRemark(username, albums);
 }
 
 function updateSidePanel(album) {
@@ -228,6 +265,44 @@ function updateSidePanel(album) {
   }
 }
 
+function showUserSummaryPanel({ username, avatar, remark, playcount }) {
+  const panel = document.getElementById("user-summary-panel");
+  const imgEl = document.getElementById("user-image");
+  const imgLink = document.getElementById("user-image-link");
+
+  // Fallback avatar if not set
+  imgEl.src = avatar || "https://lastfm.freetls.fastly.net/i/u/avatar170s/818148bf682d429dc215c1705eb27b98.png";
+
+  // Set link to user's Last.fm profile
+  imgLink.href = `https://www.last.fm/user/${encodeURIComponent(username)}`;
+
+  document.getElementById("user-name").textContent = username;
+  document.getElementById("user-ai-remark").textContent = remark;
+  document.getElementById("user-playcount").textContent = `Total scrobbles: ${playcount}`;
+
+  // Show the panel
+  panel.classList.add("visible");
+}
+
+const userPanel = document.getElementById("user-summary-panel");
+const caret = document.getElementById("user-summary-caret");
+
+// Hide panel when clicking outside, show caret
+window.addEventListener("click", (e) => {
+  if (!userPanel.contains(e.target) && !caret.contains(e.target) && userPanel.classList.contains("visible")) {
+    userPanel.classList.remove("visible");
+    caret.classList.remove("hidden");
+  }
+});
+
+// Show panel when clicking caret
+caret.addEventListener("click", (e) => {
+  e.stopPropagation(); // prevent triggering window click
+  userPanel.classList.add("visible");
+  caret.classList.add("hidden");
+});
+
+
 // ===== LIGHTING =====
 scene.add(new THREE.AmbientLight(0xffffff, 0.01));
 const lamp = new THREE.SpotLight(0xfff1e0, 0.2);
@@ -249,7 +324,7 @@ lamp.shadow.bias = -0.001;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMappingExposure = 1.06; // adjust brightness
 
 // ==== SCRIBBLES ====
@@ -379,6 +454,7 @@ window.addEventListener("mousemove", onMouseMove);
 function onClick(event) {
   raycaster.setFromCamera(mouse, camera);
   const intersects = raycaster.intersectObjects(vinyls);
+  
 
   if (intersects.length > 0) {
     const clickedVinyl = intersects[0].object;
@@ -442,17 +518,7 @@ function animate() {
   const delta = clock.getDelta();
   updateScribbles(delta);
 
-  // Notes scribble logic
-  if (musicScribblesEnabled && Math.random() < 0.02) {
-    const pos = new THREE.Vector3(
-        (Math.random() - 0.5) * 200,
-        Math.random() * 150 + 50,
-        (Math.random() - 0.5) * 200
-    );
-    createMusicNote(pos);
-}
-
-updateMusicNotes(delta);
+  updateMusicNotes(delta);
 
   raycaster.setFromCamera(mouse, camera);
   const intersects = raycaster.intersectObjects(vinyls);
@@ -526,6 +592,111 @@ function clearAllVinyls() {
 addAbstractBlob(0xffaacc, -200, 100, -400, 200);
 addAbstractBlob(0xaaccff,  150, -50, -350, 150);
 addAbstractBlob(0xffddaa,   50, 200, -500, 180);
+
+// ===== AI REMARK =====
+
+function buildPrompt(username, albums) {
+  return `
+You are a sarcastic but clever music critic.
+
+A user named "${username}" has the following top 25 albums.
+
+Your task:
+- Write ONE short snarky remark (2–3 sentences max)
+- Heavily roast their music taste while being witty
+- Reference genres, moods, or patterns you notice
+- List albums and artists directly
+- No emojis and em dashes
+
+Albums:
+${albums.map(a =>
+  `- ${a.album} by ${a.artist} (${a.tags.join(", ")})`
+).join("\n")}
+`;
+}
+
+async function getAIRemark({ username, albums }) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${import.meta.env.VITE_OPENROUTER_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": window.location.origin,
+      "X-Title": "Vinyl Visualizer"
+    },
+    body: JSON.stringify({
+      model: "liquid/lfm-2.5-1.2b-instruct:free",
+      messages: [
+        { role: "user", content: buildPrompt(username, albums) }
+      ],
+      temperature: 0.9,
+      max_tokens: 120
+    })
+  });
+
+  const data = await response.json();
+  console.log("🧠 OpenRouter response:", data);
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || "OpenRouter failed");
+  }
+
+  return data.choices?.[0]?.message?.content;
+}
+
+async function generateAIRemark(username, albums) {
+  if (!albums || !albums.length) return "No albums to analyze.";
+
+  const formattedAlbums = albums.slice(0, 25).map(a => ({
+    album: a.name,
+    artist: a.artist.name,
+    tags: []
+  }));
+
+  try {
+    const text = await getAIRemark({ username, albums: formattedAlbums });
+    return text;
+  } catch (err) {
+    console.error(err);
+    return "Your taste broke the AI.";
+  }
+}
+
+function typeText(el, text, speed = 18) {
+  el.textContent = "";
+  let i = 0;
+
+  const interval = setInterval(() => {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) clearInterval(interval);
+  }, speed);
+}
+
+// ===== INIT & ANIMATE =====
+
+async function initUserSummary(username, topAlbums) {
+  if (!username) return;
+
+  const profile = await fetchUserProfile(username);
+
+  // Use default avatar if none is available
+  const avatar =
+    profile.user.image.find(img => img.size === "extralarge")?.["#text"] ||
+    "https://lastfm.freetls.fastly.net/i/u/avatar170s/818148bf682d429dc215c1705eb27b98.png";
+
+  const playcount = profile.user.playcount || 0;
+
+  // Generate AI remark
+  const remark = await generateAIRemark(username, topAlbums);
+
+  showUserSummaryPanel({
+    username,
+    avatar,
+    remark,
+    playcount
+  });
+}
 
 
 initVinyls();
