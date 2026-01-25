@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
+const apiKey = process.env.OPENROUTER_KEY;
 const API_KEY = "9be9ad646bb3c2903f476d1909166c65";
 const saved = localStorage.getItem("lfmUsername");
 let activeUsername = null;
@@ -619,7 +620,7 @@ async function getAIRemark({ username, albums }) {
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${import.meta.env.VITE_OPENROUTER_KEY}`,
+      "Authorization": `Bearer ${process.env.OPENROUTER_KEY}`,
       "Content-Type": "application/json",
       "HTTP-Referer": window.location.origin,
       "X-Title": "Vinyl Visualizer"
